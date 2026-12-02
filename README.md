@@ -1,43 +1,97 @@
 # MutCheck
 
-MutCheck is a lightweight DNA mutation analysis tool for wet-lab researchers and biology students. It compares a reference coding DNA sequence with an experimental coding DNA sequence and summarizes nucleotide substitutions and their predicted effects on the encoded amino acid sequence.
+MutCheck is a lightweight DNA mutation analysis application for wet-lab researchers and biology students. It compares two equal-length coding DNA sequences and will identify substitutions and their codon-level amino-acid effects.
 
 ## Project purpose
 
-The project provides a simple, readable way to:
+MutCheck helps users inspect:
 
-- identify nucleotide substitutions and 1-based positions;
-- translate DNA codons using the standard genetic code;
-- detect amino acid changes;
-- classify changed codons as synonymous, missense, nonsense, or stop-loss; and
-- calculate sequence identity.
+- nucleotide substitutions and 1-based positions;
+- standard genetic-code translations;
+- amino-acid changes;
+- synonymous, missense, nonsense, and stop-loss classifications; and
+- sequence identity.
 
-The application is designed as an educational portfolio project, not as a clinical decision-support or diagnostic tool.
+This project is educational and is not intended for clinical diagnosis or pathogenicity prediction.
 
 ## Target users
 
-- undergraduate and graduate biology students learning codon translation and mutation classification;
-- wet-lab researchers who need a quick, local comparison of two coding sequences; and
-- software engineering students demonstrating a small, testable Python application.
+- Undergraduate and graduate biology students;
+- Wet-lab researchers seeking a simple substitution comparison; and
+- Students building a small, testable Python portfolio project.
 
-## Problem being solved
+## Implemented at Checkpoint 2
 
-It can be difficult to inspect short coding sequences manually and consistently interpret substitution effects. MutCheck reduces that work by applying explicit validation and deterministic codon analysis rules.
+- Initial project structure;
+- Minimal runnable Streamlit interface;
+- Reference and experimental DNA input fields;
+- Project title and setup documentation; and
+- A pytest smoke test.
 
-Users must supply raw DNA sequences that are aligned, on the 5'-to-3' coding strand, and in the correct reading frame starting at a codon boundary. MutCheck normalizes lowercase and whitespace but does not support FASTA headers or sequence alignment.
+## Planned at Checkpoint 3
 
-MutCheck uses three-letter amino-acid abbreviations and `STOP`. It includes synonymous, missense, nonsense, and stop-loss codon changes. Codon-level results are not a prediction of actual protein function, pathogenicity, or the full consequences of premature stop codons.
+- Sequence normalization and validation;
+- Nucleotide substitution reporting;
+- Standard codon translation;
+- Codon classification;
+- Sequence identity calculation; and
+- Result tables.
 
-## Current project stage
+Full mutation analysis is not implemented in this checkpoint.
 
-This repository is in the planning stage. The requirements and development conventions are documented in [`SPEC.md`](SPEC.md) and [`AGENTS.md`](AGENTS.md). The application has not been implemented yet.
+## Prerequisites
 
-## Technology plan
+- Python 3.11 or newer;
+- `pip`; and
+- macOS, Linux, or Windows.
 
-- Python
-- Streamlit
-- pytest
+## Installation
 
-## Project scope boundaries
+From the repository root:
 
-MutCheck will **not** perform insertions or deletions, sequence alignment, FASTA parsing, reading-frame detection, frameshift analysis, protein-function prediction, or pathogenicity prediction. The current design accepts only substitution-style comparisons of equal-length, codon-length-aligned coding sequences.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+On Windows PowerShell, activate the environment with:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+## Run the application
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Open the local URL printed by Streamlit.
+
+## Run tests
+
+```bash
+python -m pytest
+```
+
+## Example input
+
+Use raw DNA text without FASTA headers:
+
+```text
+Reference:
+ATGGAACTG
+
+Experimental:
+ATGCAACTG
+```
+
+Both sequences should be aligned coding-strand DNA in the correct reading frame starting at a codon boundary. MutCheck does not support FASTA headers, sequence alignment, insertions, deletions, frameshifts, or reading-frame detection.
+
+## Scope limitations
+
+The current interface does not validate or analyze sequences. Future codon translation will use three-letter amino-acid names and `STOP`; it will not predict protein function, pathogenicity, or the complete biological consequences of premature stop codons.
+
+See [`SPEC.md`](SPEC.md) for requirements and [`AGENTS.md`](AGENTS.md) for development conventions.

@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local virtual environments
+.venv/
+venv/
+ENV/
+
+# Temporary and operating-system files
+*.tmp
+*.temp
+*.swp
+.DS_Store
+Thumbs.db
