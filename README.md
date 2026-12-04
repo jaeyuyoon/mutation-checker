@@ -16,7 +16,12 @@ This project is educational and is not intended for clinical diagnosis or pathog
   - **nonsense**: amino acid to `STOP`;
   - **stop-loss**: `STOP` to an amino acid.
 - Calculates sequence identity as `100 × identical positions / length`, rounded to two decimals.
-- Provides a Streamlit interface with an **Analyze** button, summary metrics, and separate tables for substitutions and codon changes.
+- Provides a Streamlit interface with the following:
+  - a short description and the essential input assumptions, with detailed instructions in a collapsible **How to use MutCheck** section;
+  - **Analyze** and **Load Example** buttons directly below the input fields;
+  - summary metrics;
+  - a highlighted view of both normalized sequences, with a legend; and
+  - separate tables for substitutions and codon changes.
 
 ## Target users
 
@@ -30,16 +35,18 @@ This project is educational and is not intended for clinical diagnosis or pathog
 mutcheck/
   analysis.py        # normalization, validation, substitutions, classification, identity
   genetic_code.py    # standard genetic code (64 codons) and translate_codon()
+  display.py         # HTML formatting for the highlighted-sequence view
 streamlit_app.py     # user interface only; no scientific logic
 tests/
   test_analysis.py   # core analysis tests
+  test_display.py    # highlighted-sequence formatting tests
   test_genetic_code.py
   test_smoke.py      # project structure and headless Streamlit app tests
 pyproject.toml       # pytest configuration
 requirements.txt
 ```
 
-The `mutcheck` package does not depend on Streamlit.
+The `mutcheck` package does not depend on Streamlit. `display.py` only formats results the analysis has already computed; it contains no mutation logic.
 
 ## Prerequisites
 
@@ -70,7 +77,16 @@ On Windows PowerShell, activate the environment with:
 streamlit run streamlit_app.py
 ```
 
-Open the local URL printed by Streamlit (usually <http://localhost:8501>). Paste the two sequences and click **Analyze**.
+Open the local URL printed by Streamlit (usually <http://localhost:8501>).
+
+1. Paste a reference and an experimental sequence, or click **Load Example**. This fills in `ATGGAACTG` and `ATGCAACTG`, which you can edit before analyzing.
+2. Click **Analyze**.
+3. Review the results, which appear in this order:
+   - **Summary:** length, substitutions, changed codons, identity, and a count for each classification.
+   - **Highlighted sequences:** both normalized sequences grouped into codons. Each changed nucleotide is highlighted in both rows and marked with `*` underneath, so differences don't rely on color alone. Each row is labeled with the 1-based position of its first nucleotide. Long sequences wrap into rows of 15 codons, and the box scrolls horizontally on narrow screens instead of widening the page.
+   - **Nucleotide substitutions** and **Codon changes** tables.
+
+Detailed input rules are in the collapsed **How to use MutCheck** section. If the input is invalid, only an error message is shown.
 
 ## Run tests
 
@@ -78,11 +94,13 @@ Open the local URL printed by Streamlit (usually <http://localhost:8501>). Paste
 pytest
 ```
 
-The suite covers normalization, validation, all 64 codons, each classification, sequence identity, and headless smoke tests of the Streamlit app.
+The suite covers normalization, validation, all 64 codons, each classification, sequence identity, and sequence highlighting. Headless Streamlit tests check the collapsed instructions, **Load Example** (including editing the loaded sequences), the highlighted view, and long-sequence layout.
 
 ## Usage examples
 
-### Example 1: Single missense substitution
+### Example 1: Single missense substitution (the built-in example)
+
+Click **Load Example** to fill in these sequences:
 
 ```text
 Reference:    ATGGAACTG
@@ -105,6 +123,14 @@ Expected results:
 | Codon | Reference codon | Experimental codon | Reference amino acid | Experimental amino acid | Classification |
 |---|---|---|---|---|---|
 | 2 | GAA | CAA | Glu | Gln | missense |
+
+Highlighted sequences (the changed `G`/`C` at position 4 is highlighted in both rows):
+
+```text
+Ref 1  ATG GAA CTG
+Exp 1  ATG CAA CTG
+           *
+```
 
 ### Example 2: All four classifications
 

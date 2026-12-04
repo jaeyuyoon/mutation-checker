@@ -16,6 +16,12 @@ from mutcheck.analysis import (
     analyze_sequences,
     count_classifications,
 )
+from mutcheck.display import build_highlighted_alignment, build_legend
+
+EXAMPLE_REFERENCE = "ATGGAACTG"
+EXAMPLE_EXPERIMENTAL = "ATGCAACTG"
+REFERENCE_KEY = "reference_input"
+EXPERIMENTAL_KEY = "experimental_input"
 
 SUBSTITUTION_COLUMNS = {
     "position": "Position (nt)",
@@ -44,33 +50,69 @@ def to_rows(items: list, columns: dict[str, str]) -> list[dict]:
     ]
 
 
+def load_example() -> None:
+    """Fill both input fields with the example sequences."""
+    st.session_state[REFERENCE_KEY] = EXAMPLE_REFERENCE
+    st.session_state[EXPERIMENTAL_KEY] = EXAMPLE_EXPERIMENTAL
+
+
 st.set_page_config(page_title="MutCheck", page_icon="🧬", layout="centered")
 st.title("MutCheck")
 st.write(
     "Compare a reference coding DNA sequence with an experimental coding DNA "
     "sequence to find nucleotide substitutions and codon-level changes."
 )
+st.caption(
+    "Paste raw, aligned 5'→3' coding-strand DNA (A, T, G, C) of equal length, "
+    "divisible by 3, starting at a codon boundary."
+)
 
-with st.expander("Input assumptions", expanded=True):
+with st.expander("How to use MutCheck", expanded=False):
     st.markdown(
-        "- Paste **raw DNA only** (A, T, G, C). Spaces, line breaks, and "
-        "lowercase letters are accepted; FASTA headers are not.\n"
-        "- Both sequences must be **aligned 5'→3' coding-strand DNA** of "
-        "**equal length**, starting at a codon boundary in the correct "
-        "reading frame.\n"
-        "- Length must be **divisible by 3**. This is a structural check only; "
+        "1. Paste a **reference** and an **experimental** sequence, or click "
+        "**Load Example** and edit the sequences if you like.\n"
+        "2. Click **Analyze**.\n"
+        "3. Review the summary, the highlighted sequences, and the two "
+        "result tables.\n\n"
+        "**Input details**\n"
+        "- Spaces, line breaks, and lowercase letters are accepted and "
+        "removed or converted before analysis. No other characters are "
+        "removed.\n"
+        "- FASTA headers (lines starting with `>`), RNA (`U`), and ambiguity "
+        "codes such as `N` are rejected.\n"
+        "- Equal length and divisibility by 3 are structural checks only; "
         "MutCheck does not detect or correct reading frames.\n"
-        "- Insertions, deletions, and alignment are not supported."
+        "- Insertions, deletions, and alignment are not supported.\n\n"
+        "**Results**\n"
+        "- Positions and codon numbers are 1-based.\n"
+        "- Each changed codon is classified as synonymous, missense, "
+        "nonsense, or stop-loss using the standard genetic code.\n"
+        "- Identity = 100 × identical positions / length, rounded to two "
+        "decimals."
     )
 
 with st.form("mutation_form"):
     reference_input = st.text_area(
-        "Reference DNA sequence", height=120, placeholder="ATGGAACTG"
+        "Reference DNA sequence",
+        key=REFERENCE_KEY,
+        height=120,
+        placeholder=EXAMPLE_REFERENCE,
     )
     experimental_input = st.text_area(
-        "Experimental DNA sequence", height=120, placeholder="ATGCAACTG"
+        "Experimental DNA sequence",
+        key=EXPERIMENTAL_KEY,
+        height=120,
+        placeholder=EXAMPLE_EXPERIMENTAL,
     )
-    analyze_clicked = st.form_submit_button("Analyze", type="primary")
+    analyze_col, example_col = st.columns(2)
+    with analyze_col:
+        analyze_clicked = st.form_submit_button(
+            "Analyze", type="primary", width="stretch"
+        )
+    with example_col:
+        st.form_submit_button(
+            "Load Example", on_click=load_example, width="stretch"
+        )
 
 if analyze_clicked:
     try:
@@ -91,6 +133,15 @@ if analyze_clicked:
             class_columns, (SYNONYMOUS, MISSENSE, NONSENSE, STOP_LOSS)
         ):
             column.metric(classification.capitalize(), counts[classification])
+
+        st.subheader("Highlighted sequences")
+        changed_positions = {item.position for item in result.substitutions}
+        st.html(
+            build_highlighted_alignment(
+                result.reference, result.experimental, changed_positions
+            )
+        )
+        st.html(build_legend())
 
         st.subheader("Nucleotide substitutions")
         if result.substitutions:
