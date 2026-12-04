@@ -59,11 +59,13 @@ mutcheck/
   __init__.py
   analysis.py
   genetic_code.py
+  display.py
 streamlit_app.py
 requirements.txt
 pyproject.toml
 tests/
   test_analysis.py
+  test_display.py
   test_genetic_code.py
   test_smoke.py
 README.md
