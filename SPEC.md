@@ -52,7 +52,7 @@ Excluded: insertions, deletions, alignment, reading-frame detection or correctio
 - pytest
 - Standard-library or minimal dependencies
 
-## 5. Initial project layout
+## 5. Project layout
 
 ```text
 mutcheck/
@@ -61,7 +61,10 @@ mutcheck/
   genetic_code.py
 streamlit_app.py
 requirements.txt
+pyproject.toml
 tests/
+  test_analysis.py
+  test_genetic_code.py
   test_smoke.py
 README.md
 SPEC.md

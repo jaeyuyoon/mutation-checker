@@ -1,18 +1,22 @@
 # MutCheck
 
-MutCheck is a lightweight DNA mutation analysis application for wet-lab researchers and biology students. It compares two equal-length coding DNA sequences and will identify substitutions and their codon-level amino-acid effects.
-
-## Project purpose
-
-MutCheck helps users inspect:
-
-- nucleotide substitutions and 1-based positions;
-- standard genetic-code translations;
-- amino-acid changes;
-- synonymous, missense, nonsense, and stop-loss classifications; and
-- sequence identity.
+MutCheck is a lightweight DNA mutation analysis application for wet-lab researchers and biology students. It compares two equal-length coding DNA sequences, reports every nucleotide substitution, and classifies each changed codon using the standard genetic code.
 
 This project is educational and is not intended for clinical diagnosis or pathogenicity prediction.
+
+## Features
+
+- Normalizes input by removing whitespace and line breaks and converting lowercase letters to uppercase.
+- Validates input and shows clear, sequence-specific error messages before any results.
+- Translates all 64 codons with the standard genetic code (three-letter amino-acid names and `STOP`).
+- Reports each nucleotide substitution with its 1-based position, 1-based codon index, and reference and experimental codons.
+- Reports each changed codon once and classifies it as one of the following:
+  - **synonymous**: same amino acid, or stop to stop;
+  - **missense**: one amino acid to a different amino acid;
+  - **nonsense**: amino acid to `STOP`;
+  - **stop-loss**: `STOP` to an amino acid.
+- Calculates sequence identity as `100 × identical positions / length`, rounded to two decimals.
+- Provides a Streamlit interface with an **Analyze** button, summary metrics, and separate tables for substitutions and codon changes.
 
 ## Target users
 
@@ -20,24 +24,22 @@ This project is educational and is not intended for clinical diagnosis or pathog
 - Wet-lab researchers seeking a simple substitution comparison; and
 - Students building a small, testable Python portfolio project.
 
-## Implemented at Checkpoint 2
+## Project structure
 
-- Initial project structure;
-- Minimal runnable Streamlit interface;
-- Reference and experimental DNA input fields;
-- Project title and setup documentation; and
-- A pytest smoke test.
+```text
+mutcheck/
+  analysis.py        # normalization, validation, substitutions, classification, identity
+  genetic_code.py    # standard genetic code (64 codons) and translate_codon()
+streamlit_app.py     # user interface only; no scientific logic
+tests/
+  test_analysis.py   # core analysis tests
+  test_genetic_code.py
+  test_smoke.py      # project structure and headless Streamlit app tests
+pyproject.toml       # pytest configuration
+requirements.txt
+```
 
-## Planned at Checkpoint 3
-
-- Sequence normalization and validation;
-- Nucleotide substitution reporting;
-- Standard codon translation;
-- Codon classification;
-- Sequence identity calculation; and
-- Result tables.
-
-Full mutation analysis is not implemented in this checkpoint.
+The `mutcheck` package does not depend on Streamlit.
 
 ## Prerequisites
 
@@ -68,30 +70,96 @@ On Windows PowerShell, activate the environment with:
 streamlit run streamlit_app.py
 ```
 
-Open the local URL printed by Streamlit.
+Open the local URL printed by Streamlit (usually <http://localhost:8501>). Paste the two sequences and click **Analyze**.
 
 ## Run tests
 
 ```bash
-python -m pytest
+pytest
 ```
 
-## Example input
+The suite covers normalization, validation, all 64 codons, each classification, sequence identity, and headless smoke tests of the Streamlit app.
 
-Use raw DNA text without FASTA headers:
+## Usage examples
+
+### Example 1: Single missense substitution
 
 ```text
-Reference:
-ATGGAACTG
-
-Experimental:
-ATGCAACTG
+Reference:    ATGGAACTG
+Experimental: ATGCAACTG
 ```
 
-Both sequences should be aligned coding-strand DNA in the correct reading frame starting at a codon boundary. MutCheck does not support FASTA headers, sequence alignment, insertions, deletions, frameshifts, or reading-frame detection.
+Expected results:
 
-## Scope limitations
+| Metric | Value |
+|---|---|
+| Length | 9 nt |
+| Substitutions | 1 |
+| Changed codons | 1 |
+| Identity | 88.89% (8/9) |
 
-The current interface does not validate or analyze sequences. Future codon translation will use three-letter amino-acid names and `STOP`; it will not predict protein function, pathogenicity, or the complete biological consequences of premature stop codons.
+| Position (nt) | Reference nt | Experimental nt | Codon | Reference codon | Experimental codon |
+|---|---|---|---|---|---|
+| 4 | G | C | 2 | GAA | CAA |
+
+| Codon | Reference codon | Experimental codon | Reference amino acid | Experimental amino acid | Classification |
+|---|---|---|---|---|---|
+| 2 | GAA | CAA | Glu | Gln | missense |
+
+### Example 2: All four classifications
+
+Spaces and lowercase are allowed and are removed or converted before analysis:
+
+```text
+Reference:    ATG GAA GAA CAA TAA
+Experimental: atg gag caa taa caa
+```
+
+Expected results: length 15 nt, 4 substitutions (positions 6, 7, 10, 13), 4 changed codons, identity 73.33% (11/15).
+
+| Codon | Reference → Experimental | Amino acids | Classification |
+|---|---|---|---|
+| 2 | GAA → GAG | Glu → Glu | synonymous |
+| 3 | GAA → CAA | Glu → Gln | missense |
+| 4 | CAA → TAA | Gln → STOP | nonsense |
+| 5 | TAA → CAA | STOP → Gln | stop-loss |
+
+Codon 1 (`ATG`) is unchanged and is not reported.
+
+### Example 3: Two substitutions in one codon
+
+```text
+Reference:    ATGGAA
+Experimental: ATGCAG
+```
+
+The two substitutions (positions 4 and 6) are listed separately. The changed codon is listed once: codon 2, `GAA → CAG`, Glu → Gln, missense. Identity is 66.67%.
+
+### Example error messages
+
+| Input | Message (abridged) |
+|---|---|
+| Empty reference | `Reference sequence is empty. ...` |
+| `ATGXAA` | `Reference sequence contains invalid character(s): 'X' (first at position 4). Only A, T, G, and C are allowed.` |
+| `>seq1` followed by DNA | `Reference sequence appears to start with a FASTA header ('>'). ...` |
+| 6 nt vs 9 nt | `Reference and experimental sequences must have equal lengths (reference: 6 nt, experimental: 9 nt). ...` |
+| 4 nt vs 4 nt | `Sequence length (4 nt) must be divisible by 3 so that every codon is complete.` |
+
+## Input assumptions
+
+- Input must be raw DNA text containing only `A`, `T`, `G`, and `C`. Whitespace and letter case are normalized, and no other characters are removed.
+- Both sequences must be **aligned 5'→3' coding-strand DNA** of the same length, starting at a codon boundary in the correct reading frame.
+- The equal-length and divisible-by-3 checks are structural only. They do not prove that the reading frame is biologically correct.
+
+## Limitations
+
+MutCheck intentionally does **not** support the following:
+
+- insertions, deletions, frameshifts, or sequence alignment;
+- reading-frame detection or correction;
+- FASTA parsing (headers are rejected), RNA (`U`), or ambiguity codes such as `N`;
+- alternative genetic codes;
+- protein-function, pathogenicity, or clinical interpretation; or
+- predicting the full consequences of premature or lost stop codons. Codons after a stop codon are translated like any other codon.
 
 See [`SPEC.md`](SPEC.md) for requirements and [`AGENTS.md`](AGENTS.md) for development conventions.
